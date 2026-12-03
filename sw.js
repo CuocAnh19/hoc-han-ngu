@@ -1,7 +1,7 @@
 // Lưu app vào bộ nhớ máy để dùng offline. Đổi VERSION mỗi khi cập nhật app.
-const VERSION = "hhn-v2";
+const VERSION = "hhn-v3";
 const SHELL = [
-  "./", "./index.html", "./data.js", "./data/dict.js", "./data/examples.js",
+  "./", "./index.html", "./data.js", "./data/dict.js", "./data/radicals.js", "./data/examples.js",
   "./lib/hanzi-writer.min.js", "./manifest.json", "./icons/icon-180.png", "./icons/icon-192.png",
 ];
 

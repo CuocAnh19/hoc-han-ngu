@@ -120,6 +120,31 @@
   #wTarget { width: 320px; height: 320px; }
   #wMsg { margin-top: 12px; min-height: 24px; font-size: 15px; }
 
+  /* Bộ thủ */
+  .inp { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); font-size: 14px; background: #fff; outline: none; min-width: 0; }
+  .inp:focus { border-color: var(--accent); }
+  .rad-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 10px; }
+  .rad { cursor: pointer; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; position: relative; }
+  .rad:hover { border-color: var(--accent); }
+  .rad .r { font-size: 34px; line-height: 1.15; }
+  .rad .r small { font-size: 19px; color: var(--muted); margin-left: 6px; }
+  .rad .n { font-weight: 600; font-size: 14px; }
+  .rad .n span { color: var(--accent); font-weight: 400; }
+  .rad .m { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rad .c { position: absolute; top: 8px; right: 10px; font-size: 11px; color: var(--muted); }
+  .rad.ok { border-color: #b8dcc5; background: #f3faf5; }
+  .rad.ok .c::before { content: "✓ "; color: var(--good); font-weight: 700; }
+  .bar { height: 8px; background: #ece8df; border-radius: 99px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--good); }
+  .struct { padding: 10px 0; border-bottom: 1px dashed var(--line); line-height: 1.7; }
+  .struct:last-child { border-bottom: 0; }
+  .struct .eq { font-size: 17px; }
+  .struct .eq .hz { font-size: 26px; vertical-align: -3px; }
+  .struct .why { font-size: 14px; color: #4a5160; }
+  .chip.rchip { border-color: #f0c9c2; background: var(--accent-soft); }
+  .chip.rchip .hz { color: var(--accent); }
+  .lvl { font-size: 12px; font-weight: 600; color: var(--muted); margin: 14px 0 8px; }
+
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
   .stat .n { font-size: 30px; font-weight: 600; }
   .stat .l { font-size: 13px; color: var(--muted); }
@@ -139,8 +164,14 @@
     body { flex-direction: column-reverse; }
     nav { width: 100%; flex-direction: row; padding: 4px 2px calc(4px + env(safe-area-inset-bottom)); justify-content: space-around; }
     .brand, nav .foot { display: none; }
-    nav button { flex-direction: column; gap: 2px; padding: 6px 2px; font-size: 10.5px; flex: 1; justify-content: center; margin: 0; }
-    nav button .ic { font-size: 19px; }
+    nav button { flex-direction: column; gap: 2px; padding: 6px 0; font-size: 9.5px; flex: 1; justify-content: center; margin: 0; white-space: nowrap; }
+    nav button .ic { font-size: 18px; width: auto; }
+    .rad-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+    #radTools { width: 100%; }
+    #radQ { flex: 1 1 100%; }
+    #radTools select { flex: 1; }
+    .intro { flex-wrap: wrap !important; }
+    .intro > div:last-child { text-align: left !important; }
     main { padding: calc(14px + env(safe-area-inset-top)) 14px 20px; }
     h2 { font-size: 19px; }
     .card { padding: 14px; }
@@ -163,6 +194,7 @@
 <nav>
   <div class="brand"><div class="logo hz">汉</div>Học Hán Ngữ</div>
   <button data-tab="dict" class="active"><span class="ic">🔍</span>Tra từ</button>
+  <button data-tab="radical"><span class="ic hz">部</span>Bộ thủ</button>
   <button data-tab="book"><span class="ic">⭐</span>Sổ tay</button>
   <button data-tab="flash"><span class="ic">🃏</span>Flashcard</button>
   <button data-tab="quiz"><span class="ic">✅</span>Luyện tập</button>
@@ -182,6 +214,22 @@
       <div class="card results" id="results"></div>
       <div class="card detail" id="detail"></div>
     </div>
+  </section>
+
+  <!-- BỘ THỦ -->
+  <section id="radical">
+    <div class="head">
+      <h2>Bộ thủ</h2>
+      <div class="row" id="radTools">
+        <input id="radQ" class="inp" placeholder="Tìm: 水, thủy, nước, hoặc gõ một chữ…" autocomplete="off" spellcheck="false">
+        <select id="radSort">
+          <option value="freq">Thường gặp nhất</option>
+          <option value="num">Theo thứ tự 214 bộ</option>
+        </select>
+        <button class="btn" id="radQuizBtn">Luyện bộ thủ</button>
+      </div>
+    </div>
+    <div id="radArea"></div>
   </section>
 
   <!-- SỔ TAY -->
@@ -286,6 +334,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="data/dict.js"></script>
+<script src="data/radicals.js"></script>
 <script src="data.js"></script>
 <script src="data/examples.js"></script>
 <script src="lib/hanzi-writer.min.js"></script>
@@ -299,7 +348,7 @@ const HAN = /[㐀-鿿]/;
 
 // ---------- Lưu trữ ----------
 const S = JSON.parse(localStorage.getItem("hhn") || "{}");
-S.book ??= []; S.srs ??= {}; S.days ??= []; S.history ??= [];
+S.book ??= []; S.srs ??= {}; S.days ??= []; S.history ??= []; S.radOk ??= {};
 const save = () => localStorage.setItem("hhn", JSON.stringify(S));
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -368,7 +417,9 @@ function loadStroke(ch) {
     document.head.appendChild(s);
   });
 }
-const charLoader = (ch, ok, err) => loadStroke(ch).then(ok, () => err && err());
+// gắn danh sách nét thuộc bộ thủ để Hanzi Writer tô màu riêng
+const withRad = (ch, d) => { const ci = typeof CHARINFO !== "undefined" && CHARINFO[ch]; return ci && ci[7].length && ci[7].length < d.strokes.length ? { ...d, radStrokes: ci[7] } : d; };
+const charLoader = (ch, ok, err) => loadStroke(ch).then(d => ok(withRad(ch, d)), () => err && err());
 function makeWriter(el, ch, size, opts = {}) {
   return HanziWriter.create(el, ch, Object.assign({
     width: size, height: size, padding: Math.round(size * .06), charDataLoader: charLoader,
@@ -379,12 +430,12 @@ function makeWriter(el, ch, size, opts = {}) {
 }
 
 // ---------- Điều hướng ----------
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.tab));
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => { if (b.dataset.tab === "radical") radView = null; go(b.dataset.tab); });
 function go(tab) {
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("active", x.dataset.tab === tab));
   document.querySelectorAll("section").forEach(x => x.classList.toggle("active", x.id === tab));
   $("main").scrollTop = 0;
-  ({ book: renderBook, stats: renderStats, write: () => { if (!wChar) nextWrite(); }, dict: () => { if (!isMobile()) $("#q").focus(); } })[tab]?.();
+  ({ radical: renderRadicals, book: renderBook, stats: renderStats, write: () => { if (!wChar) nextWrite(); }, dict: () => { if (!isMobile()) $("#q").focus(); } })[tab]?.();
 }
 
 // ---------- Tìm kiếm ----------
@@ -468,6 +519,7 @@ function showWord(hz, record) {
     <div class="vi">${w.en ? `<span class="ex"><span class="lang">EN</span></span>` : ""}${esc(w.vi)}</div>
     <div class="h3">Thứ tự nét <span style="text-transform:none;letter-spacing:0;font-weight:400">— bấm vào chữ để xem lại</span></div>
     <div class="stroke-boxes">${chars.map((c, i) => { const cw = byHz[c]; return `<div class="stroke-box" data-i="${i}"><div class="tian" id="sb${i}"></div><div class="cap">${c}${cw && chars.length > 1 ? " · " + esc(cw.py.split(" / ")[0]) : ""} <span id="sn${i}"></span></div></div>`; }).join("")}</div>
+    ${chars.some(c => CHARINFO[c]) ? `<div class="h3">Cấu tạo chữ <span style="text-transform:none;letter-spacing:0;font-weight:400">— nét đỏ là bộ thủ</span></div>${structHtml(chars)}` : ""}
     ${chars.length > 1 ? `<div class="h3">Từng chữ</div><div class="chips">${chars.map(c => { const cw = byHz[c]; return `<span class="chip" data-go="${c}"><span class="hz" style="font-size:18px">${c}</span> ${cw ? `<span class="muted">${esc(cw.hv)} · ${esc(cw.vi.split(/[,;]/)[0])}</span>` : ""}</span>`; }).join("")}</div>` : ""}
     ${ex.length ? `<div class="h3">Ví dụ</div>${ex.map(e => `<div class="ex"><div class="row" style="flex-wrap:nowrap;align-items:flex-start;justify-content:space-between"><div class="z hz">${markWord(e[0], hz)}</div>${sayBtn(e[0])}</div><div class="pp">${esc(e[1])}</div><div>${e[3] === "en" ? `<span class="lang">EN</span>` : ""}${esc(e[2])}</div></div>`).join("")}` : ""}
     ${related.length ? `<div class="h3">Từ liên quan</div><div class="chips">${related.map(r => `<span class="chip" data-go="${r.hz}"><span class="hz">${r.hz}</span> <span class="muted">${esc(r.vi.split(/[,;]/)[0].slice(0, 24))}</span></span>`).join("")}</div>` : ""}
@@ -638,6 +690,7 @@ function nextWrite() {
     <div class="row" style="flex-wrap:nowrap"><span class="hz" style="font-size:64px;line-height:1">${wChar}</span><div>
       ${w ? `<div style="color:var(--accent);font-size:20px">${esc(w.py)} ${sayBtn(wChar)}</div><div class="muted" style="font-size:12px;letter-spacing:.08em">${esc(w.hv)} · <span id="wCount"></span></div><div style="margin-top:4px">${esc(w.vi)}</div>` : `<div>${sayBtn(wChar)} <span id="wCount" class="muted"></span></div>`}
     </div></div>
+    ${CHARINFO[wChar] ? `<div class="h3">Cấu tạo chữ</div>${structHtml([wChar])}` : ""}
     <div class="h3">Các nét theo thứ tự</div>
     <div class="steps" id="wSteps"><span class="muted">Đang tải…</span></div>
     ${words.length ? `<div class="h3">Có trong các từ</div><div class="chips">${words.map(x => `<span class="chip" data-open="${x.hz}"><span class="hz">${x.hz}</span> <span class="muted">${esc(x.py)}</span></span>`).join("")}</div>` : ""}
@@ -681,6 +734,188 @@ $("#wNext").onclick = nextWrite;
 $("#wLevel").onchange = () => { wQueue = []; nextWrite(); };
 let resizeT; addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (wChar && $("#write").classList.contains("active")) { wQueue.unshift(wChar); nextWrite(); } }, 300); });
 
+// ---------- Bộ thủ ----------
+const RAD = RADICALS.map(([num, ch, vars, name, py, mean, strokes, cs]) => ({ num, ch, vars, name, py, mean, strokes, chars: [...cs] }));
+const radByNum = Object.fromEntries(RAD.map(r => [r.num, r]));
+const radForm = {};
+RAD.forEach(r => { radForm[r.ch] ??= r; r.vars.forEach(([v]) => radForm[v] ??= r); });
+const charLv = {};
+DICT.forEach(w => [...w.hz].forEach(c => { const l = w.lv || 8; if (!charLv[c] || l < charLv[c]) charLv[c] = l; }));
+const firstMean = s => s.split(/[,;]/)[0].replace(/^\([^)]*\)\s*/, "").trim();
+const charMean = c => byHz[c] ? firstMean(byHz[c].vi) : "";
+const radLearned = r => (S.radOk[r.num] || 0) >= 2;
+const radShort = r => `${r.name} – ${firstMean(r.mean)}`;
+const radChip = (num, form) => { const r = radByNum[num]; return r ? `<span class="chip rchip" data-rad="${num}">Bộ <span class="hz">${form || r.ch}</span> <b>${esc(r.name)}</b> <span class="muted">· ${esc(firstMean(r.mean))}</span></span>` : ""; };
+// Giải thích một thành phần: bộ thủ (tên + nghĩa) hoặc chữ (Hán Việt + nghĩa)
+function compText(x) {
+  const r = radForm[x], w = byHz[x];
+  if (r && (r.ch === x || r.vars.some(v => v[0] === x))) return `<span class="hz">${x}</span> <span class="muted">(${esc(r.name)}: ${esc(firstMean(r.mean))})</span>`;
+  if (w) return `<span class="hz">${x}</span> <span class="muted">(${esc(w.hv || w.py)}: ${esc(firstMean(w.vi))})</span>`;
+  return `<span class="hz">${x}</span>`;
+}
+function structHtml(chars) {
+  return chars.filter(c => CHARINFO[c]).map(c => {
+    const [num, form, comps, type, hint, sem, pho] = CHARINFO[c];
+    const cw = byHz[c], parts = [...comps];
+    let why = "";
+    if (type === "h" && sem && pho) {
+      const pw = byHz[pho];
+      why = `<b>Hình thanh</b>: <span class="hz">${sem}</span> gợi <b>nghĩa</b>${radForm[sem] ? ` (${esc(radShort(radForm[sem]))})` : ""}, <span class="hz">${pho}</span> gợi <b>âm</b>${pw ? ` (<i>${esc(pw.py.split(" / ")[0])}</i>)` : ""}${cw ? ` → <span class="hz">${c}</span> đọc <i>${esc(cw.py.split(" / ")[0])}</i>` : ""}.`;
+    } else if (type === "i") why = `<b>Hội ý</b>: ghép nghĩa các thành phần lại.${hint ? ` <span class="lang">EN</span><span class="muted">${esc(hint)}</span>` : ""}`;
+    else if (type === "t") why = `<b>Tượng hình</b>: vẽ lại hình sự vật.${hint ? ` <span class="lang">EN</span><span class="muted">${esc(hint)}</span>` : ""}`;
+    else if (hint) why = `<span class="lang">EN</span><span class="muted">${esc(hint)}</span>`;
+    return `<div class="struct">
+      <div class="eq"><span class="hz">${c}</span>${parts.length > 1 ? " = " + parts.map(compText).join(" + ") : ""}</div>
+      <div class="row" style="margin:4px 0">${radChip(num, form)}</div>
+      ${why ? `<div class="why">${why}</div>` : ""}</div>`;
+  }).join("");
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-rad]"); if (b) openRadical(+b.dataset.rad); });
+let radView = null, rq = null;
+function openRadical(num) { radView = num; rq = null; go("radical"); }
+function renderRadicals() { rq ? drawRadQ() : radView ? showRadical(radView) : renderRadGrid(); }
+function renderRadGrid() {
+  radView = null; rq = null;
+  const raw = $("#radQ").value.trim(), q = strip(raw);
+  let list = RAD.filter(r => r.chars.length || raw);
+  if (raw) {
+    const viaChar = [...raw].filter(c => CHARINFO[c]).map(c => CHARINFO[c][0]);
+    list = list.filter(r => viaChar.includes(r.num) || r.ch === raw || r.vars.some(v => v[0] === raw) || String(r.num) === raw
+      || strip(r.name).includes(q) || strip(r.mean).includes(q) || pyKey(r.py) === pyKey(raw));
+  }
+  if ($("#radSort").value === "freq") list = [...list].sort((a, b) => b.chars.length - a.chars.length);
+  const used = RAD.filter(r => r.chars.length), learned = used.filter(radLearned).length;
+  $("#radArea").innerHTML = `
+    ${raw ? "" : `<div class="card" style="margin-bottom:14px;line-height:1.65">
+      <div class="row intro" style="justify-content:space-between;flex-wrap:nowrap;gap:16px">
+        <div style="font-size:14.5px">Phần lớn chữ Hán là <b>chữ hình thanh</b>: <b style="color:var(--accent)">bộ thủ gợi nghĩa</b> + một phần gợi âm.
+          Ví dụ <span class="hz" style="font-size:18px">清</span> = <span class="hz" style="color:var(--accent)">氵</span> (nước) + <span class="hz">青</span> (qīng) → <i>qīng</i>, “trong (nước)”.
+          Học trước các bộ ở đầu danh sách là nhận ra nghĩa gần đúng của rất nhiều chữ HSK.</div>
+        <div style="min-width:120px;text-align:right"><div style="font-size:26px;font-weight:600">${learned}<span class="muted" style="font-size:15px">/${used.length}</span></div><div class="muted" style="font-size:12px">bộ đã thuộc</div></div>
+      </div>
+      <div class="bar" style="margin-top:10px"><div style="width:${learned / used.length * 100}%"></div></div>
+    </div>`}
+    ${list.length ? `<div class="rad-grid">${list.map(r => `
+      <div class="rad ${radLearned(r) ? "ok" : ""}" data-rad="${r.num}" title="Bộ số ${r.num}">
+        <div class="c">${r.chars.length} chữ</div>
+        <div class="r hz">${r.ch}${r.vars.length ? `<small>${r.vars.map(v => v[0]).join(" ")}</small>` : ""}</div>
+        <div class="n">${esc(r.name)} <span>${esc(r.py)}</span></div>
+        <div class="m">${esc(r.mean)}</div>
+      </div>`).join("")}</div>` : `<div class="card empty">Không tìm thấy bộ thủ phù hợp.</div>`}`;
+}
+$("#radQ").oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(renderRadGrid, 120); };
+$("#radSort").onchange = renderRadGrid;
+
+function showRadical(num) {
+  const r = radByNum[num]; if (!r) return renderRadGrid();
+  radView = num;
+  const forms = [[r.ch, r.strokes], ...r.vars];
+  const groups = {};
+  r.chars.forEach(c => (groups[charLv[c] || 8] ??= []).push(c));
+  const lvLabel = l => l == 8 ? "Ngoài HSK 3.0" : l == 7 ? "HSK 7–9" : "HSK " + l;
+  const ok = radLearned(r);
+  $("#radArea").innerHTML = `
+    <div class="row" style="margin-bottom:12px"><button class="btn ghost" id="radBack">← Tất cả bộ thủ</button></div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="row" style="align-items:flex-start;gap:22px">
+        <div class="stroke-boxes">${forms.map(([f, n], i) => `<div class="stroke-box" data-i="${i}"><div class="tian" id="rb${i}"></div><div class="cap"><span class="hz">${f}</span> · ${n} nét${i ? " (biến thể)" : ""}</div></div>`).join("")}</div>
+        <div style="flex:1;min-width:220px">
+          <div class="muted" style="font-size:13px">Bộ số ${r.num} · ${r.strokes} nét</div>
+          <div style="font-size:26px;font-weight:600;margin:2px 0">Bộ ${esc(r.name)} <span style="color:var(--accent);font-weight:400;font-size:20px">${esc(r.py)}</span> ${sayBtn(r.ch)}</div>
+          <div style="font-size:18px">${esc(r.mean)}</div>
+          ${r.vars.length ? `<div class="muted" style="font-size:14px;margin-top:8px;line-height:1.6">Khi làm thành phần của chữ khác, bộ này thường viết thành ${r.vars.map(v => `<span class="hz" style="font-size:20px;color:var(--accent)">${v[0]}</span>`).join(" ")}.</div>` : ""}
+          <div class="muted" style="font-size:14px;margin-top:8px">Có trong <b>${r.chars.length}</b> chữ của từ vựng HSK.</div>
+          <div class="row" style="margin-top:14px"><button class="btn ${ok ? "ghost on" : "ghost"}" id="radMark">${ok ? "✓ Đã thuộc" : "Đánh dấu đã thuộc"}</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="h3" style="margin-top:0">Chữ có bộ ${esc(r.name)} <span style="text-transform:none;letter-spacing:0;font-weight:400">— bấm để xem từ</span></div>
+      ${r.chars.length ? Object.keys(groups).sort((a, b) => a - b).map(l => `<div class="lvl">${lvLabel(l)} · ${groups[l].length} chữ</div>
+        <div class="chips">${groups[l].map(c => `<span class="chip" data-char="${c}"><span class="hz" style="font-size:20px">${c}</span> <span class="muted">${esc(byHz[c]?.hv || "")}${charMean(c) ? " · " + esc(charMean(c).slice(0, 18)) : ""}</span></span>`).join("")}</div>`).join("")
+        : `<div class="muted">Bộ này hiếm gặp trong từ vựng HSK.</div>`}
+    </div>`;
+  $("#radBack").onclick = () => { radView = null; renderRadGrid(); $("main").scrollTop = 0; };
+  $("#radMark").onclick = () => { S.radOk[num] = ok ? 0 : 2; save(); showRadical(num); };
+  $("#radArea").querySelectorAll("[data-char]").forEach(b => b.onclick = () => {
+    const c = b.dataset.char, w = byHz[c] || DICT.find(x => x.hz.includes(c));
+    if (w) openWord(w.hz);
+  });
+  forms.forEach(([f], i) => {
+    const el = $("#rb" + i);
+    const wr = makeWriter(el, f, 100, { showCharacter: false, onLoadCharDataError: () => { el.innerHTML = `<div class="hz" style="font-size:66px;line-height:100px;text-align:center">${f}</div>`; } });
+    setTimeout(() => wr.animateCharacter?.(), 200 + i * 400);
+    el.parentElement.onclick = () => wr.animateCharacter?.();
+  });
+}
+
+// Luyện bộ thủ: 4 dạng câu hỏi
+$("#radQuizBtn").onclick = startRadQuiz;
+function startRadQuiz() {
+  const all = RAD.filter(r => r.chars.length >= 3).sort((a, b) => b.chars.length - a.chars.length);
+  const todo = all.filter(r => !radLearned(r)).slice(0, 30);
+  const base = todo.length >= 10 ? todo : all.slice(0, 60);
+  const others = (r, n, ok = () => true) => sample(all.filter(x => x !== r && ok(x)), n);
+  const formsOf = r => [r.ch, ...r.vars.map(v => v[0])];
+  rq = { i: 0, score: 0, wrong: [], qs: sample(base, 10).map(r => {
+    const type = ["r2m", "m2r", "c2r", "r2c"][Math.floor(Math.random() * 4)];
+    if (type === "c2r" || type === "r2c") {
+      const c = sample(r.chars.slice(0, 12), 1)[0];
+      if (type === "c2r") {
+        const comps = CHARINFO[c][2];
+        return { r, type, c, opts: shuffle([r, ...others(r, 3, x => !formsOf(x).some(f => comps.includes(f) || f === c))]) };
+      }
+      const wrongChars = sample(Object.keys(CHARINFO).filter(x => CHARINFO[x][0] !== r.num && charLv[x] <= 4 && !formsOf(r).some(f => CHARINFO[x][2].includes(f))), 3);
+      return { r, type, c, opts: shuffle([c, ...wrongChars]) };
+    }
+    return { r, type, opts: shuffle([r, ...others(r, 3)]) };
+  }) };
+  radView = null;
+  drawRadQ();
+}
+function drawRadQ() {
+  const area = $("#radArea");
+  if (rq.i >= rq.qs.length) {
+    markStudy();
+    area.innerHTML = `<div class="card empty"><div style="font-size:44px">${rq.score >= 8 ? "🏆" : rq.score >= 5 ? "👍" : "💪"}</div><div style="font-size:22px;color:var(--ink)"><b>${rq.score}/${rq.qs.length}</b> câu đúng</div>
+      <div class="muted" style="margin-top:6px">Trả lời đúng một bộ 2 lần là bộ đó được đánh dấu <b>đã thuộc</b>.</div>
+      ${rq.wrong.length ? `<div class="h3">Bộ cần xem lại</div><div class="chips" style="justify-content:center">${[...new Set(rq.wrong)].map(r => radChip(r.num)).join("")}</div>` : ""}
+      <br><div class="row" style="justify-content:center"><button class="btn" id="radAgain">Làm bài mới</button><button class="btn ghost" id="radList">Xem danh sách bộ</button></div></div>`;
+    $("#radAgain").onclick = startRadQuiz;
+    $("#radList").onclick = () => { rq = null; renderRadGrid(); };
+    return;
+  }
+  const q = rq.qs[rq.i], r = q.r;
+  const radOpt = x => `<span class="hz" style="font-size:30px">${x.ch}</span>${x.vars.length ? ` <span class="hz muted" style="font-size:20px">${x.vars.map(v => v[0]).join(" ")}</span>` : ""}`;
+  const prompt = {
+    r2m: `<div class="muted">Bộ thủ này có nghĩa là gì?</div><div class="big hz">${r.ch}${r.vars.length ? `<span class="muted" style="font-size:34px;margin-left:12px">${r.vars.map(v => v[0]).join(" ")}</span>` : ""}</div>`,
+    m2r: `<div class="muted">Chọn bộ thủ đúng:</div><div style="font-size:24px;margin-top:12px">Bộ <b>${esc(r.name)}</b> — ${esc(r.mean)}</div>`,
+    c2r: `<div class="muted">Chữ này thuộc bộ nào?</div><div class="big hz">${q.c}</div><div class="muted">${esc(byHz[q.c]?.py || "")} ${charMean(q.c) ? "· " + esc(charMean(q.c)) : ""}</div>`,
+    r2c: `<div class="muted">Chữ nào có bộ <b>${esc(r.name)}</b> (${esc(firstMean(r.mean))})?</div><div class="big hz">${r.ch}${r.vars.length ? `<span class="muted" style="font-size:34px;margin-left:12px">${r.vars.map(v => v[0]).join(" ")}</span>` : ""}</div>`,
+  }[q.type];
+  const label = o => q.type === "r2m" ? esc(radShort(o)) : q.type === "r2c" ? `<span class="hz" style="font-size:30px">${o}</span>` : radOpt(o);
+  area.innerHTML = `<div class="card">
+    <div class="progress" style="width:100%"><div style="width:${rq.i / rq.qs.length * 100}%"></div></div>
+    <div class="row muted" style="justify-content:space-between;margin-top:10px"><span>Câu ${rq.i + 1}/${rq.qs.length}</span><span>Điểm: ${rq.score}</span></div>
+    <div class="quiz-q" id="rqQ">${prompt}</div>
+    <div class="opts">${q.opts.map((o, k) => `<button class="opt" data-k="${k}">${label(o)}</button>`).join("")}</div>
+    <div class="row" style="justify-content:space-between;margin-top:14px"><button class="btn ghost" id="rqStop">Dừng</button><button class="btn" id="rqNext" style="visibility:hidden">Câu tiếp →</button></div></div>`;
+  const isRight = o => q.type === "r2c" ? o === q.c : o === r;
+  $("#rqStop").onclick = () => { rq = null; renderRadGrid(); };
+  $("#rqNext").onclick = () => { rq.i++; drawRadQ(); };
+  area.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+    const right = isRight(q.opts[+b.dataset.k]);
+    area.querySelectorAll(".opt").forEach(x => { x.onclick = null; if (isRight(q.opts[+x.dataset.k])) x.classList.add("right"); });
+    if (right) { rq.score++; S.radOk[r.num] = (S.radOk[r.num] || 0) + 1; }
+    else { b.classList.add("wrong"); rq.wrong.push(r); S.radOk[r.num] = 0; }
+    save();
+    const ex = q.c ? structHtml([q.c]) : `<div style="margin-top:4px">${radChip(r.num)}</div>`;
+    $("#rqQ").insertAdjacentHTML("beforeend", `<div style="margin-top:14px;text-align:left;display:inline-block;max-width:100%">${ex}</div>`);
+    $("#rqNext").style.visibility = "visible";
+    if (q.c) speak(q.c);
+  });
+}
+
 // ---------- Mẫu câu ----------
 $("#phraseList").innerHTML = PHRASES.map(g => `
   <div class="card" style="margin-bottom:14px"><div class="h3" style="margin-top:0">${g.title}</div>
@@ -713,14 +948,14 @@ function renderStats() {
   $("#boxes").innerHTML = rows + `<div class="muted" style="font-size:12px;margin-top:6px">Màu đậm: đã thuộc · màu nhạt: đã học</div>`;
 }
 $("#resetAll").onclick = () => { if (confirm("Xóa toàn bộ tiến độ, sổ tay và lịch sử tra từ trên máy này?")) { localStorage.removeItem("hhn"); location.reload(); } };
-$("#credits").innerHTML = `Danh sách từ HSK 2.0/3.0: complete-hsk-vocabulary (MIT) · Nghĩa tiếng Việt: CVDICT của Phong Phan (CC BY-SA 4.0), dịch từ CC-CEDICT · Âm Hán Việt: hanviet-pinyin-wordlist (MIT) · Thứ tự nét: Make Me a Hanzi (Arphic Public License) + thư viện Hanzi Writer (MIT) · Câu ví dụ: Tatoeba (CC BY 2.0 FR).<br>Một phần nghĩa được dịch tự động nên có thể còn sai sót.`;
+$("#credits").innerHTML = `Danh sách từ HSK 2.0/3.0: complete-hsk-vocabulary (MIT) · Nghĩa tiếng Việt: CVDICT của Phong Phan (CC BY-SA 4.0), dịch từ CC-CEDICT · Âm Hán Việt: hanviet-pinyin-wordlist (MIT) · Thứ tự nét và cấu tạo chữ: Make Me a Hanzi (Arphic Public License / LGPL) + thư viện Hanzi Writer (MIT) · Câu ví dụ: Tatoeba (CC BY 2.0 FR) · Tên và nghĩa 214 bộ thủ: biên soạn cho app này.<br>Một phần nghĩa được dịch tự động nên có thể còn sai sót.`;
 
 $("#voiceSel").onchange = e => { S.voice = e.target.value; save(); pickVoice(); speak("你好，欢迎学习汉语"); };
 $("#rateSel").oninput = e => { S.rate = +e.target.value; save(); $("#rateVal").textContent = S.rate.toFixed(2) + "×"; };
 $("#voiceTest").onclick = () => speak("你好，欢迎学习汉语");
 
 // ---------- Đồng bộ ----------
-const encodeSync = () => "HHN1:" + btoa(unescape(encodeURIComponent(JSON.stringify({ book: S.book, srs: S.srs, days: S.days, history: S.history }))));
+const encodeSync = () => "HHN1:" + btoa(unescape(encodeURIComponent(JSON.stringify({ book: S.book, srs: S.srs, days: S.days, history: S.history, radOk: S.radOk }))));
 function mergeSync(code) {
   code = code.trim();
   if (!code.startsWith("HHN1:")) throw new Error("Mã không hợp lệ");
@@ -731,6 +966,7 @@ function mergeSync(code) {
     const cur = S.srs[h];
     if (!cur || st.box > cur.box || (st.box === cur.box && st.due > cur.due)) { S.srs[h] = st; added++; }
   }
+  for (const [n, v] of Object.entries(o.radOk || {})) if (v > (S.radOk[n] || 0)) { S.radOk[n] = v; added++; }
   S.days = [...new Set([...S.days, ...(o.days || [])])].sort();
   S.history = [...new Set([...(S.history || []), ...(o.history || [])])].slice(0, 30);
   save(); return added;
